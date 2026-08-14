@@ -3,7 +3,7 @@ interface RateLimiterOptions {
     windowMs: number;
 }
 
-type RateLimiterResult = {
+interface RateLimiterResult {
     allowed: boolean;
     current: number;
     remaining: number;
@@ -55,6 +55,17 @@ export class FixedWindowRateLimiter{
             remaining: this.limit - record.count,
             resetTimeMs
         };
+    }
+
+    public cleanup(): void {
+        const now = Date.now();
+        const currentWindowStart = Math.floor(now/this.windowMs) * this.windowMs;
+        for(const [key, value] of this.storage.entries()){
+            if(value.windowStart < currentWindowStart){
+                this.storage.delete(key);
+            }
+        }
+
     }
 }
 
