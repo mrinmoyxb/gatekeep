@@ -1,31 +1,37 @@
 class TokenBucket {
-    capacity: number;
-    refillRate: number;
+    private readonly capacity: number;
+    private readonly refillRate: number;
     currentTokens: number;
     lastRefillTimeStamp: number;
 
     constructor(capacity: number, refillRate: number){
-        if(capacity <= 0){
-            throw new Error(`the value of capacity can't be ${capacity} or less than 0`);
+        if(!Number.isFinite(capacity) || capacity <=0){
+            throw new Error("invalid capacity");
         }
         if(refillRate <=0){
-            throw new Error(`the value of refill rate can't be ${refillRate} or less than 0`);
+            throw new Error("invalid refill rate");
         }
+
         this.capacity = capacity;
         this.refillRate = refillRate;
         this.currentTokens = capacity;
-        this.lastRefillTimeStamp = Date.now();
+        this.lastRefillTimeStamp = performance.now();
     }
 
     refill(){
-        let currentTime = Date.now();
-        let elapsedTime = currentTime - this.lastRefillTimeStamp;
+        let currentTime = performance.now();
+        let elapsedTime = (currentTime - this.lastRefillTimeStamp)/1000;
         const newTokens = this.refillRate * elapsedTime;
+
         this.currentTokens = Math.min(this.capacity, this.currentTokens + newTokens);
         this.lastRefillTimeStamp = currentTime;
     }
 
     consume(requestCost: number){
+        if(!Number.isFinite(requestCost) || requestCost <=0 || requestCost > this.capacity){
+            throw new Error("invalid request cost");
+        }
+
         this.refill();
         if(requestCost <= 0){
             throw new Error(`request is invalid`);
@@ -40,10 +46,7 @@ class TokenBucket {
     }
 
     calculateRetryAfter(requestCost: number){
-        let missingTokens = requestCost - this.currentTokens;
-        let retryAfter = missingTokens/this.refillRate;
-        return retryAfter;
+        let missingTokens = Math.max(0, requestCost - this.currentTokens);
+        return missingTokens/this.refillRate;
     }
-
-    
 }
